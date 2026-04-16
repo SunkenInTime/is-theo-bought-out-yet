@@ -117,6 +117,10 @@ body {
 
 h1 {
   margin: 0 0 12px;
+  width: 100%;
+  min-height: 1em;
+  display: grid;
+  place-items: center;
   font-size: clamp(5.5rem, 18vw, 8.5rem);
   line-height: 0.88;
   letter-spacing: -0.02em;
