@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Is Theo Bought Out Yet?</title>
+    <meta
+      name="description"
+      content="A single-page site asking the only question that matters."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="shader-canvas" aria-hidden="true"></canvas>
+    <div class="backdrop-blur" aria-hidden="true"></div>
+    <div class="dot-field" aria-hidden="true"></div>
+
+    <main class="page-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-mark">
+          <img
+            class="channel-icon"
+            src="./new-theo-profile.jpg"
+            alt="Theo profile image"
+            width="180"
+            height="180"
+            decoding="async"
+          />
+        </div>
+
+        <h1 id="answer">No</h1>
+        <p class="hero-copy" id="page-title">still waiting...</p>
+
+        <button class="refresh-btn" id="refresh-btn" type="button">
+          Refresh status
+        </button>
+
+        <div class="status-panel" aria-labelledby="timer-label">
+          <p class="status-line" id="timer-label">
+            <span class="status-key">Time since buyout:</span>
+            <span class="status-val" id="timer" role="timer" aria-live="polite" aria-atomic="true">Loading...</span>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-credit">created by <a href="https://x.com/daradoescode" target="_blank" rel="noopener noreferrer">Dara</a></footer>
+
+    <script src="./main.js"></script>
+  </body>
+</html>
