@@ -50,6 +50,126 @@ refreshBtn.addEventListener("click", () => {
   }, 200);
 });
 
+const ASCII_CHARS = "@#Oo*+.: ";
+
+function initAsciiGrid() {
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const asciiCanvas = document.getElementById("ascii-grid");
+  if (!asciiCanvas || prefersReducedMotion.matches) return;
+
+  const ctx = asciiCanvas.getContext("2d");
+  if (!ctx) return;
+
+  let logicalW = 0;
+  let logicalH = 0;
+  let cell = 12;
+  let cols = 0;
+  let rows = 0;
+
+  let targetX = 0;
+  let targetY = 0;
+  let posX = 0;
+  let posY = 0;
+
+  const ease = 0.11;
+  const haloRadius = 0.26;
+
+  function resize() {
+    logicalW = window.innerWidth;
+    logicalH = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    asciiCanvas.width = Math.floor(logicalW * dpr);
+    asciiCanvas.height = Math.floor(logicalH * dpr);
+    asciiCanvas.style.width = `${logicalW}px`;
+    asciiCanvas.style.height = `${logicalH}px`;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+
+    cell = Math.max(10, Math.min(14, Math.floor(logicalW / 72)));
+    cols = Math.ceil(logicalW / cell);
+    rows = Math.ceil(logicalH / cell);
+
+    const fontPx = Math.max(9, Math.min(12, cell - 2));
+    ctx.font = `600 ${fontPx}px ui-monospace, "Cascadia Code", "JetBrains Mono", monospace`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+
+    targetX = Math.min(targetX, logicalW);
+    targetY = Math.min(targetY, logicalH);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, logicalW, logicalH);
+
+    const maxR = Math.hypot(logicalW, logicalH) * haloRadius;
+
+    for (let j = 0; j < rows; j += 1) {
+      for (let i = 0; i < cols; i += 1) {
+        const cx = (i + 0.5) * cell;
+        const cy = (j + 0.5) * cell;
+        const d = Math.hypot(cx - posX, cy - posY);
+        let t = maxR > 0 ? Math.min(1, d / maxR) : 0;
+        t = Math.pow(t, 0.88);
+
+        const n = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
+        const frac = n - Math.floor(n);
+        t = Math.min(1, Math.max(0, t + (frac - 0.5) * 0.12));
+
+        const charIdx = Math.floor(t * (ASCII_CHARS.length - 1));
+        const ch = ASCII_CHARS[charIdx];
+        const alpha = 0.18 + (1 - t) * 0.42;
+        ctx.fillStyle = `rgba(236, 242, 255, ${alpha})`;
+        ctx.fillText(ch, cx, cy);
+      }
+    }
+  }
+
+  function tick() {
+    posX += (targetX - posX) * ease;
+    posY += (targetY - posY) * ease;
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  resize();
+  targetX = logicalW / 2;
+  targetY = logicalH / 2;
+  posX = targetX;
+  posY = targetY;
+
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      targetX = event.clientX;
+      targetY = event.clientY;
+    },
+    { passive: true },
+  );
+
+  document.documentElement.addEventListener(
+    "mouseleave",
+    () => {
+      targetX = logicalW / 2;
+      targetY = logicalH / 2;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    "resize",
+    () => {
+      resize();
+    },
+    { passive: true },
+  );
+
+  requestAnimationFrame(tick);
+}
+
+initAsciiGrid();
+
 const canvas = document.getElementById("shader-canvas");
 const gl = canvas.getContext("webgl", {
   antialias: true,
@@ -59,7 +179,7 @@ const gl = canvas.getContext("webgl", {
 
 if (!gl) {
   document.body.style.background =
-    "radial-gradient(circle at 50% 20%, #ffffff 0%, #dce5ff 28%, #c9d3ff 62%, #bcc8ff 100%)";
+    "radial-gradient(circle at 50% 18%, #ffffff 0%, #a8c4ff 32%, #7a9cff 58%, #5c6fd4 82%, #4a56b8 100%)";
 } else {
   const vertexSource = `
     attribute vec2 a_position;
@@ -77,11 +197,7 @@ if (!gl) {
     varying vec2 v_uv;
     uniform vec2 u_resolution;
     uniform vec2 u_pointer;
-    uniform vec2 u_clickA;
-    uniform vec2 u_clickB;
     uniform float u_time;
-    uniform float u_clickMixA;
-    uniform float u_clickMixB;
 
     mat2 rotate2d(float angle) {
       float s = sin(angle);
@@ -120,10 +236,10 @@ if (!gl) {
     }
 
     vec3 palette(float t) {
-      vec3 a = vec3(0.87, 0.91, 1.0);
-      vec3 b = vec3(0.10, 0.10, 0.14);
-      vec3 c = vec3(0.40, 0.24, 0.34);
-      vec3 d = vec3(0.74, 0.18, 0.88);
+      vec3 a = vec3(0.38, 0.58, 0.98);
+      vec3 b = vec3(0.22, 0.18, 0.26);
+      vec3 c = vec3(0.48, 0.36, 0.52);
+      vec3 d = vec3(0.62, 0.24, 0.82);
       return a + b * cos(6.28318 * (c * t + d));
     }
 
@@ -131,8 +247,6 @@ if (!gl) {
       vec2 uv = v_uv;
       vec2 st = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
       vec2 pointer = (u_pointer * 2.0 - 1.0) * vec2(u_resolution.x / min(u_resolution.x, u_resolution.y), 1.0);
-      vec2 clickA = (u_clickA * 2.0 - 1.0) * vec2(u_resolution.x / min(u_resolution.x, u_resolution.y), 1.0);
-      vec2 clickB = (u_clickB * 2.0 - 1.0) * vec2(u_resolution.x / min(u_resolution.x, u_resolution.y), 1.0);
 
       vec2 flow = st;
       flow += 0.18 * vec2(
@@ -144,14 +258,6 @@ if (!gl) {
       float pointerField = exp(-3.8 * dot(pointerDelta, pointerDelta));
       flow += pointerField * normalize(pointerDelta + vec2(0.001)) * -0.16;
 
-      vec2 clickDeltaA = st - clickA;
-      vec2 clickDeltaB = st - clickB;
-      float burstA = exp(-6.0 * dot(clickDeltaA, clickDeltaA)) * u_clickMixA;
-      float burstB = exp(-6.0 * dot(clickDeltaB, clickDeltaB)) * u_clickMixB;
-
-      flow += rotate2d(1.1) * clickDeltaA * burstA * 0.55;
-      flow += rotate2d(-1.1) * clickDeltaB * burstB * 0.55;
-
       float n1 = fbm(flow * 1.8 + vec2(0.0, u_time * 0.08));
       float n2 = fbm(flow * 2.9 - vec2(u_time * 0.05, 0.0));
       float n3 = fbm(flow * 4.0 + vec2(4.0, -2.0) + n1 * 0.9);
@@ -159,13 +265,13 @@ if (!gl) {
       float mixValue = n1 * 0.58 + n2 * 0.27 + n3 * 0.15;
       vec3 color = palette(mixValue + length(st) * 0.05 - u_time * 0.01);
 
-      float glow = pointerField * 0.5 + burstA * 0.95 + burstB * 0.95;
-      color += vec3(0.22, 0.20, 0.25) * glow;
+      float glow = pointerField * 0.55;
+      color += vec3(0.32, 0.26, 0.42) * glow;
 
-      color = mix(color, vec3(0.98, 0.985, 1.0), 0.22);
-      float vignette = smoothstep(1.85, 0.24, length(st));
+      color = mix(color, vec3(0.97, 0.98, 1.0), 0.12);
+      float vignette = smoothstep(1.78, 0.28, length(st));
       color *= vignette;
-      color += vec3(0.10, 0.11, 0.15);
+      color += vec3(0.05, 0.07, 0.12);
 
       gl_FragColor = vec4(color, 1.0);
     }
@@ -219,17 +325,10 @@ if (!gl) {
   const uniformLocations = {
     resolution: gl.getUniformLocation(program, "u_resolution"),
     pointer: gl.getUniformLocation(program, "u_pointer"),
-    clickA: gl.getUniformLocation(program, "u_clickA"),
-    clickB: gl.getUniformLocation(program, "u_clickB"),
     time: gl.getUniformLocation(program, "u_time"),
-    clickMixA: gl.getUniformLocation(program, "u_clickMixA"),
-    clickMixB: gl.getUniformLocation(program, "u_clickMixB"),
   };
 
   const pointer = { x: 0.5, y: 0.5 };
-  const clickA = { x: 0.3, y: 0.4, strength: 0.0 };
-  const clickB = { x: 0.7, y: 0.6, strength: 0.0 };
-  let clickToggle = false;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -253,16 +352,6 @@ if (!gl) {
     updatePointer(event.clientX, event.clientY);
   });
 
-  window.addEventListener("pointerdown", (event) => {
-    if (event.target.closest(".refresh-btn")) return;
-    updatePointer(event.clientX, event.clientY);
-    const target = clickToggle ? clickA : clickB;
-    target.x = pointer.x;
-    target.y = pointer.y;
-    target.strength = 1.0;
-    clickToggle = !clickToggle;
-  });
-
   resize();
 
   let start = performance.now();
@@ -270,16 +359,9 @@ if (!gl) {
   function render(now) {
     const time = (now - start) * 0.001;
 
-    clickA.strength *= 0.982;
-    clickB.strength *= 0.982;
-
     gl.uniform2f(uniformLocations.resolution, canvas.width, canvas.height);
     gl.uniform2f(uniformLocations.pointer, pointer.x, pointer.y);
-    gl.uniform2f(uniformLocations.clickA, clickA.x, clickA.y);
-    gl.uniform2f(uniformLocations.clickB, clickB.x, clickB.y);
     gl.uniform1f(uniformLocations.time, time);
-    gl.uniform1f(uniformLocations.clickMixA, clickA.strength);
-    gl.uniform1f(uniformLocations.clickMixB, clickB.strength);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     requestAnimationFrame(render);

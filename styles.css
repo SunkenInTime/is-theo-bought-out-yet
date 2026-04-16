@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg: #d9e1ff;
+  --bg: #b9c8ff;
   --text: #111318;
   --muted: rgba(17, 19, 24, 0.55);
   --muted-strong: rgba(17, 19, 24, 0.72);
@@ -38,7 +38,8 @@ body {
 
 #shader-canvas,
 .backdrop-blur,
-.dot-field {
+.dot-field,
+.ascii-grid {
   position: fixed;
   inset: 0;
 }
@@ -49,18 +50,28 @@ body {
   display: block;
 }
 
+.ascii-grid {
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
 .backdrop-blur {
   background:
-    radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.58), transparent 30%),
-    radial-gradient(circle at 15% 18%, rgba(255, 255, 255, 0.38), transparent 24%),
-    radial-gradient(circle at 20% 82%, rgba(85, 116, 255, 0.34), transparent 28%),
-    radial-gradient(circle at 82% 22%, rgba(164, 141, 255, 0.34), transparent 32%);
+    radial-gradient(circle at 48% 18%, rgba(255, 255, 255, 0.72), transparent 34%),
+    radial-gradient(circle at 12% 22%, rgba(186, 220, 255, 0.55), transparent 30%),
+    radial-gradient(circle at 88% 12%, rgba(200, 170, 255, 0.48), transparent 36%),
+    radial-gradient(circle at 18% 88%, rgba(90, 140, 255, 0.42), transparent 34%),
+    radial-gradient(circle at 82% 78%, rgba(255, 160, 200, 0.28), transparent 38%),
+    radial-gradient(circle at 50% 50%, rgba(120, 170, 255, 0.22), transparent 55%);
   pointer-events: none;
 }
 
 .dot-field {
-  opacity: 0.46;
-  background-image: radial-gradient(rgba(80, 98, 146, 0.17) 0.8px, transparent 0.8px);
+  opacity: 0.52;
+  background-image: radial-gradient(rgba(70, 95, 180, 0.22) 0.8px, transparent 0.8px);
   background-size: 19px 19px;
   -webkit-mask-image:
     radial-gradient(circle at 50% 46%, rgba(0, 0, 0, 0.72), transparent 62%),
@@ -73,7 +84,7 @@ body {
 
 .page-shell {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   min-height: 100vh;
   display: grid;
   place-items: center;
@@ -119,6 +130,12 @@ h1 {
   line-height: 1.4;
   color: var(--muted-strong);
   text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ascii-grid {
+    display: none;
+  }
 }
 
 .refresh-btn {
@@ -211,7 +228,7 @@ h1 {
   position: fixed;
   bottom: 14px;
   right: 18px;
-  z-index: 2;
+  z-index: 3;
   font-size: 0.62rem;
   letter-spacing: 0.06em;
   color: var(--muted);
